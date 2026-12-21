@@ -8,6 +8,7 @@ import { drawBackground } from '../lib/background';
 import { fetchChapterTiming, hasWordTimings, wordAtTime } from '../lib/timings';
 import { getSetting, setSetting } from '../lib/db';
 import { saveProject } from '../lib/projects';
+import { encodeMp4, mp4Supported } from '../lib/mp4';
 
 const W = 720, H = 1280;
 
@@ -34,6 +35,7 @@ export default function Create({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState<'preview' | 'export' | null>(null);
   const [error, setError] = useState('');
   const [download, setDownload] = useState<string>('');
+  const [downloadExt, setDownloadExt] = useState<'mp4' | 'webm'>('mp4');
   const [projectSaved, setProjectSaved] = useState(false);
   const stopRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -220,6 +222,37 @@ export default function Create({ lang }: { lang: Lang }) {
     const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
     const offset = first.from / 1000;
     const duration = (last.to - first.from) / 1000;
+    if (mode === 'export' && mp4Supported()) {
+      const sliceCtx = new OfflineAudioContext(2, Math.ceil(duration * 44100), 44100);
+      const sliceSrc = sliceCtx.createBufferSource();
+      sliceSrc.buffer = buffer;
+      sliceSrc.connect(sliceCtx.destination);
+      sliceSrc.start(0, offset, duration);
+      const sliced = await sliceCtx.startRendering();
+      const blob = await encodeMp4({
+        canvas: canvasRef.current!,
+        duration,
+        audio: sliced,
+        drawFrame: (elapsed) => {
+          const chapterMs = first.from + elapsed * 1000;
+          const at = wordAtTime(timing, chapterMs);
+          if (at) {
+            karaokeRef.current = {
+              verseNumber: at.verseNumber,
+              words: timing.verseWords[at.verseNumber] ?? [],
+              active: at.wordIndex,
+            };
+          }
+          draw(Math.max(0, (at?.verseNumber ?? sel.from) - sel.from),
+               Math.min(1, elapsed / duration), 1, elapsed);
+        },
+      });
+      karaokeRef.current = null;
+      setDownloadExt('mp4');
+      setDownload(URL.createObjectURL(blob));
+      await ctx.close();
+      return;
+    }
     const destination = ctx.createMediaStreamDestination();
     let recorder: MediaRecorder | null = null;
     const chunks: Blob[] = [];
@@ -281,6 +314,35 @@ export default function Create({ lang }: { lang: Lang }) {
       const ctx = new AudioContext();
       const buffers = await loadBuffers(ctx);
       const total = buffers.reduce((n, b) => n + b.duration, 0);
+      if (mode === 'export' && mp4Supported()) {
+        const concatCtx = new OfflineAudioContext(2, Math.ceil(total * 44100), 44100);
+        let cursor = 0;
+        const starts: number[] = [];
+        for (const b of buffers) {
+          const srcNode = concatCtx.createBufferSource();
+          srcNode.buffer = b;
+          srcNode.connect(concatCtx.destination);
+          srcNode.start(cursor);
+          starts.push(cursor);
+          cursor += b.duration;
+        }
+        const joined = await concatCtx.startRendering();
+        const blob = await encodeMp4({
+          canvas: canvasRef.current!,
+          duration: total,
+          audio: joined,
+          drawFrame: (elapsed) => {
+            let idx = starts.findIndex((st, i) => elapsed >= st && (i === starts.length - 1 || elapsed < starts[i + 1]));
+            if (idx < 0) idx = 0;
+            const fade = Math.min(1, Math.max(0, (elapsed - starts[idx]) / 0.5));
+            draw(idx, Math.min(1, elapsed / total), fade, elapsed);
+          },
+        });
+        setDownloadExt('mp4');
+        setDownload(URL.createObjectURL(blob));
+        await ctx.close();
+        return;
+      }
       const destination = ctx.createMediaStreamDestination();
       let recorder: MediaRecorder | null = null;
       const chunks: Blob[] = [];
@@ -444,7 +506,7 @@ export default function Create({ lang }: { lang: Lang }) {
         )}
       </div>
       {download && (
-        <a href={download} download={`quran-motion-${sel.surah}-${sel.from}-${sel.to}.webm`}
+        <a href={download} download={`quran-motion-${sel.surah}-${sel.from}-${sel.to}.${downloadExt}`}
            className="mt-4 inline-block rounded-full bg-emerald-600 px-6 py-3 font-medium text-white">
           ⬇ {t(lang, 'create.download')}
         </a>
