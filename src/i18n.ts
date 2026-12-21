@@ -40,6 +40,10 @@ export const dict = {
     'projects.open': 'فتح',
     'projects.delete': 'حذف',
     'projects.error': 'تعذّر الوصول إلى المشاريع على هذا الجهاز.',
+    'library.countHint': 'اختر عدد الآيات اللي تحب: آية واحدة أو أكثر، أو السورة كاملة.',
+    'library.wholeSurah': 'السورة كاملة',
+    'library.from': 'من',
+    'library.to': 'إلى',
     'settings.language': 'اللغة',
     'settings.saved': 'تُحفظ الإعدادات على هذا الجهاز فقط.',
     'settings.storageError': 'تعذّر الحفظ على هذا الجهاز. ستعود اللغة إلى الافتراضية عند إعادة التشغيل.'
@@ -83,6 +87,10 @@ export const dict = {
     'projects.open': 'Open',
     'projects.delete': 'Delete',
     'projects.error': 'Could not access projects on this device.',
+    'library.countHint': 'Choose how many ayahs you want: one, several, or the whole surah.',
+    'library.wholeSurah': 'Whole surah',
+    'library.from': 'From',
+    'library.to': 'To',
     'settings.language': 'Language',
     'settings.saved': 'Settings are stored on this device only.',
     'settings.storageError': 'Could not save on this device. Language will reset on restart.'

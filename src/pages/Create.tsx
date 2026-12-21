@@ -5,6 +5,7 @@ import { SURAHS } from '../lib/surahs';
 import { RECITERS, exportAudioUrl, loadReciter } from '../lib/audio';
 import { TEMPLATES, getTemplate } from '../lib/templates';
 import { drawBackground } from '../lib/background';
+import { fetchChapterTiming, hasWordTimings, wordAtTime } from '../lib/timings';
 import { getSetting, setSetting } from '../lib/db';
 import { saveProject } from '../lib/projects';
 
@@ -36,6 +37,8 @@ export default function Create({ lang }: { lang: Lang }) {
   const [projectSaved, setProjectSaved] = useState(false);
   const stopRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const imageRef = useRef<HTMLImageElement | null>(null);
+  const karaokeRef = useRef<{ verseNumber: number; words: string[]; active: number } | null>(null);
   const startRef = useRef(performance.now());
 
   const surah = sel ? SURAHS.find((s) => s.number === sel.surah) : undefined;
@@ -62,7 +65,7 @@ export default function Create({ lang }: { lang: Lang }) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const tpl = getTemplate(templateId);
-    drawBackground(ctx, tpl, time, videoRef.current);
+    drawBackground(ctx, tpl, time, videoRef.current, imageRef.current);
     // ornament rings
     ctx.strokeStyle = tpl.accent; ctx.globalAlpha = 0.25; ctx.lineWidth = 2;
     for (const r of [150, 210, 270]) {
@@ -75,19 +78,51 @@ export default function Create({ lang }: { lang: Lang }) {
     ctx.fillText(surah.name, W / 2, 180);
     ctx.fillStyle = tpl.sub; ctx.font = '30px Tajawal, sans-serif';
     ctx.fillText(`${sel!.from} – ${sel!.to}`, W / 2, 235);
-    // ayah text with fade-in
+    // ayah text: karaoke word-by-word when timings are playing, else whole ayah
     const ayah = passage[Math.min(index, passage.length - 1)];
-    ctx.globalAlpha = fade;
-    ctx.fillStyle = tpl.text;
-    ctx.font = '54px Amiri, serif';
-    const lines = wrap(ctx, ayah.text, W - 120);
-    const lh = 96;
-    lines.forEach((line, i) => {
-      ctx.fillText(line, W / 2, H / 2 - (lines.length * lh) / 2 + i * lh + lh / 2);
-    });
-    ctx.globalAlpha = 1;
+    const karaoke = karaokeRef.current;
+    if (karaoke && karaoke.words.length > 0) {
+      ctx.font = '58px Amiri, serif';
+      const maxW = W - 110;
+      const spaceW = ctx.measureText(' ').width;
+      const rows: Array<Array<{ word: string; idx: number; w: number }>> = [[]];
+      let rowW = 0;
+      karaoke.words.forEach((word, idx) => {
+        const w = ctx.measureText(word).width;
+        if (rowW + w > maxW && rows[rows.length - 1].length > 0) { rows.push([]); rowW = 0; }
+        rows[rows.length - 1].push({ word, idx, w });
+        rowW += w + spaceW;
+      });
+      const lh = 104;
+      rows.forEach((row, r) => {
+        const totalW = row.reduce((n, c) => n + c.w, 0) + spaceW * (row.length - 1);
+        let x = W / 2 + totalW / 2; // RTL: start from right
+        const y = H / 2 - (rows.length * lh) / 2 + r * lh + lh / 2;
+        for (const cell of row) {
+          const active = cell.idx === karaoke.active;
+          ctx.globalAlpha = active ? 1 : cell.idx < karaoke.active ? 0.55 : 0.3;
+          ctx.fillStyle = active ? tpl.accent : tpl.text;
+          ctx.font = active ? 'bold 66px Amiri, serif' : '58px Amiri, serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(cell.word, x, y);
+          x -= cell.w + spaceW;
+        }
+      });
+      ctx.textAlign = 'center';
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.globalAlpha = fade;
+      ctx.fillStyle = tpl.text;
+      ctx.font = '54px Amiri, serif';
+      const lines = wrap(ctx, ayah.text, W - 120);
+      const lh = 96;
+      lines.forEach((line, i) => {
+        ctx.fillText(line, W / 2, H / 2 - (lines.length * lh) / 2 + i * lh + lh / 2);
+      });
+      ctx.globalAlpha = 1;
+    }
     ctx.fillStyle = tpl.accent; ctx.font = '36px Amiri, serif';
-    ctx.fillText(`﴿${ayah.numberInSurah}﴾`, W / 2, H - 210);
+    ctx.fillText(`﴿${karaokeRef.current?.verseNumber ?? ayah.numberInSurah}﴾`, W / 2, H - 210);
     ctx.fillStyle = tpl.sub; ctx.font = '32px Tajawal, sans-serif';
     if (reciter) ctx.fillText(reciter.nameAr, W / 2, H - 140);
     // progress bar
@@ -106,6 +141,14 @@ export default function Create({ lang }: { lang: Lang }) {
       videoRef.current = v;
     } else {
       videoRef.current = null;
+    }
+    if (tpl.kind === 'image' && tpl.imageUrl) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = tpl.imageUrl;
+      imageRef.current = img;
+    } else {
+      imageRef.current = null;
     }
     let raf = 0;
     const loop = () => {
@@ -130,10 +173,77 @@ export default function Create({ lang }: { lang: Lang }) {
     return buffers;
   };
 
+
+  const runTimed = async (mode: 'preview' | 'export') => {
+    if (!sel) return;
+    const timing = await fetchChapterTiming(reciterId, sel.surah);
+    const first = timing.verses.find((v) => v.verseNumber === sel.from);
+    const last = timing.verses.find((v) => v.verseNumber === sel.to);
+    if (!first || !last) throw new Error('timing range missing');
+    const ctx = new AudioContext();
+    const res = await fetch(timing.audioUrl);
+    if (!res.ok) throw new Error(`audio ${res.status}`);
+    const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+    const offset = first.from / 1000;
+    const duration = (last.to - first.from) / 1000;
+    const destination = ctx.createMediaStreamDestination();
+    let recorder: MediaRecorder | null = null;
+    const chunks: Blob[] = [];
+    if (mode === 'export') {
+      const stream = new MediaStream([
+        ...canvasRef.current!.captureStream(30).getVideoTracks(),
+        ...destination.stream.getAudioTracks(),
+      ]);
+      recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9,opus' });
+      recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      recorder.start(250);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(ctx.destination);
+    if (mode === 'export') src.connect(destination);
+    const t0 = ctx.currentTime + 0.15;
+    src.start(t0, offset, duration + 0.3);
+    await new Promise<void>((resolve) => {
+      const tick = () => {
+        const elapsed = ctx.currentTime - t0;
+        if (stopRef.current || elapsed >= duration + 0.25) { resolve(); return; }
+        const chapterMs = first.from + Math.max(0, elapsed) * 1000;
+        const at = wordAtTime(timing, chapterMs);
+        if (at) {
+          karaokeRef.current = {
+            verseNumber: at.verseNumber,
+            words: timing.verseWords[at.verseNumber] ?? [],
+            active: at.wordIndex,
+          };
+          setCurrent(Math.max(0, at.verseNumber - sel.from));
+        }
+        draw(Math.max(0, (at?.verseNumber ?? sel.from) - sel.from),
+             Math.min(1, Math.max(0, elapsed) / duration), 1);
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    try { src.stop(); } catch { /* already stopped */ }
+    karaokeRef.current = null;
+    if (recorder) {
+      await new Promise<void>((resolve) => {
+        recorder!.onstop = () => resolve();
+        recorder!.stop();
+      });
+      setDownload(URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })));
+    }
+    await ctx.close();
+  };
+
   const run = async (mode: 'preview' | 'export') => {
     if (!sel || passage.length === 0 || busy) return;
     setBusy(mode); setError(''); setDownload(''); stopRef.current = false;
     try {
+      if (hasWordTimings(reciterId)) {
+        await runTimed(mode);
+        return;
+      }
       const ctx = new AudioContext();
       const buffers = await loadBuffers(ctx);
       const total = buffers.reduce((n, b) => n + b.duration, 0);
@@ -219,7 +329,9 @@ export default function Create({ lang }: { lang: Lang }) {
               templateId === tpl.id ? 'border-gold ring-2 ring-gold/60' : 'border-gold/20'
             }`}
           >
-            {tpl.kind === 'video' && tpl.videoUrl ? (
+            {tpl.kind === 'image' && tpl.imageUrl ? (
+              <img src={tpl.imageUrl} alt="" loading="lazy" className="aspect-[9/16] w-full object-cover" />
+            ) : tpl.kind === 'video' && tpl.videoUrl ? (
               <video src={tpl.videoUrl} muted loop autoPlay playsInline className="aspect-[9/16] w-full object-cover" />
             ) : (
               <span
