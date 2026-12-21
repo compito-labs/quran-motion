@@ -41,3 +41,6 @@
 
 ## 1.1.1
 - Fix exported video lag/jumps: background video is seeked frame-by-frame during MP4 encode; bitrate raised to 10 Mbps
+
+## 1.1.2
+- Video-background templates export in real time as MP4 (MediaRecorder H.264) for smooth motion; seeking remote video per frame caused lag. Image/animated templates keep fast WebCodecs MP4.
