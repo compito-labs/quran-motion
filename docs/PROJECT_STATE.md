@@ -1,5 +1,9 @@
 # PROJECT_STATE
 ## Done
+### Phase 5 – Projects (built & tested 2026-12-21)
+- IndexedDB upgraded to v2 with a projects store (settings preserved)
+- Save from Create; Projects page lists, opens (restores selection/reciter/template) and deletes
+- 14 unit tests + production build pass
 ### Phase 4 – Create video (built & tested 2026-12-21)
 - Canvas 720x1280 scene with 3 templates; ayah-by-ayah fade synced to decoded audio durations
 - Preview + WebM export (MediaRecorder, canvas stream + WebAudio destination); download link
@@ -26,6 +30,6 @@ npm install · npm run dev · npm test · npm run build
 ## Known / unverified
 - Fonts load from Google Fonts (needs self-hosting for offline PWA, Phase 7)
 ## Remaining
-Phases 5–9 per master prompt
+Phases 6–9 per master prompt
 ## Next
-Phase 5: projects — save/list/reopen created videos and selections
+Phase 6: polish — settings, about/attribution, error and empty states review
