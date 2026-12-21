@@ -210,6 +210,23 @@ export default function Create({ lang }: { lang: Lang }) {
   };
 
 
+  // During MP4 export frames are encoded faster than real time, so the
+  // background video must be seeked to each frame's time; otherwise it
+  // freezes and jumps (the lag seen in exported videos).
+  const seekBackground = async (elapsed: number) => {
+    const v = videoRef.current;
+    if (!v || !Number.isFinite(v.duration) || v.duration === 0) return;
+    v.pause();
+    const target = elapsed % v.duration;
+    if (Math.abs(v.currentTime - target) < 0.01) return;
+    await new Promise<void>((resolve) => {
+      const done = () => { v.removeEventListener('seeked', done); resolve(); };
+      v.addEventListener('seeked', done);
+      v.currentTime = target;
+      setTimeout(done, 500);
+    });
+  };
+
   const runTimed = async (mode: 'preview' | 'export') => {
     if (!sel) return;
     const timing = await fetchChapterTiming(reciterId, sel.surah);
@@ -233,7 +250,8 @@ export default function Create({ lang }: { lang: Lang }) {
         canvas: canvasRef.current!,
         duration,
         audio: sliced,
-        drawFrame: (elapsed) => {
+        drawFrame: async (elapsed) => {
+          await seekBackground(elapsed);
           const chapterMs = first.from + elapsed * 1000;
           const at = wordAtTime(timing, chapterMs);
           if (at) {
@@ -331,7 +349,8 @@ export default function Create({ lang }: { lang: Lang }) {
           canvas: canvasRef.current!,
           duration: total,
           audio: joined,
-          drawFrame: (elapsed) => {
+          drawFrame: async (elapsed) => {
+            await seekBackground(elapsed);
             let idx = starts.findIndex((st, i) => elapsed >= st && (i === starts.length - 1 || elapsed < starts[i + 1]));
             if (idx < 0) idx = 0;
             const fade = Math.min(1, Math.max(0, (elapsed - starts[idx]) / 0.5));

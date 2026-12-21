@@ -16,7 +16,7 @@ async function pickVideoConfig(width: number, height: number, fps: number) {
   for (const codec of ['avc1.640028', 'avc1.42001f', 'avc1.4d401f']) {
     const config = {
       codec, width, height,
-      bitrate: 4_000_000,
+      bitrate: 10_000_000,
       framerate: fps,
       avc: { format: 'avc' },
     };
@@ -30,7 +30,7 @@ async function pickVideoConfig(width: number, height: number, fps: number) {
 
 export async function encodeMp4(opts: {
   canvas: HTMLCanvasElement;
-  drawFrame: (t: number) => void;
+  drawFrame: (t: number) => void | Promise<void>;
   duration: number;
   audio: AudioBuffer;
   onProgress?: (ratio: number) => void;
@@ -104,12 +104,12 @@ export async function encodeMp4(opts: {
   const totalFrames = Math.max(1, Math.round(duration * fps));
   for (let i = 0; i < totalFrames; i++) {
     if (encodeError) throw encodeError;
-    drawFrame(i / fps);
+    await drawFrame(i / fps);
     const frame = new VideoFrame(canvas, {
       timestamp: Math.round((i / fps) * 1_000_000),
       duration: Math.round(1_000_000 / fps),
     });
-    videoEncoder.encode(frame, { keyFrame: i % (fps * 2) === 0 });
+    videoEncoder.encode(frame, { keyFrame: i % fps === 0 });
     frame.close();
     if (videoEncoder.encodeQueueSize > 8) {
       await new Promise((r) => setTimeout(r, 0));
