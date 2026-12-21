@@ -35,3 +35,6 @@
 - Fix black frame between background clips: double-buffered playlist, switch only when next clip can draw
 - Professional branding: logo/icons, redesigned home with steps, header logo
 - Installable PWA: manifest, service worker (app-shell cache), install button
+
+## 1.1.0
+- MP4 export (H.264 + AAC via WebCodecs + mp4-muxer): playable on phones and shareable on social apps; frame-stepped encoding, faster than real time; WebM fallback when unsupported
