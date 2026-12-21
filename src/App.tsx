@@ -36,7 +36,10 @@ export default function App() {
   return (
     <div className="mx-auto flex h-full max-w-xl flex-col">
       <header className="px-5 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
-        <span className="font-arabic text-2xl text-gold">{t(lang, 'app.name')}</span>
+        <span className="flex items-center gap-2">
+          <img src="./icons/icon-192.png" alt="" className="h-9 w-9 rounded-xl" />
+          <span className="font-arabic text-2xl text-gold">{t(lang, 'app.name')}</span>
+        </span>
       </header>
       <main className="flex-1 overflow-y-auto px-5 pb-6">
         {route === 'home' && <Home lang={lang} />}

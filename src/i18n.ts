@@ -47,6 +47,9 @@ export const dict = {
     'create.changePassage': 'تغيير المقطع',
     'create.stepReciter': '١ · اختر القارئ',
     'create.stepTemplate': '٢ · اختر القالب',
+    'home.start': 'ابدأ من المصحف',
+    'home.install': 'ثبّت التطبيق على هاتفك',
+    'home.installHint': 'للتثبيت: من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية».',
     'settings.language': 'اللغة',
     'settings.saved': 'تُحفظ الإعدادات على هذا الجهاز فقط.',
     'settings.storageError': 'تعذّر الحفظ على هذا الجهاز. ستعود اللغة إلى الافتراضية عند إعادة التشغيل.'
@@ -97,6 +100,9 @@ export const dict = {
     'create.changePassage': 'Change passage',
     'create.stepReciter': '1 · Choose the reciter',
     'create.stepTemplate': '2 · Choose the template',
+    'home.start': 'Start in the library',
+    'home.install': 'Install the app',
+    'home.installHint': 'To install: choose "Add to Home screen" from your browser menu.',
     'settings.language': 'Language',
     'settings.saved': 'Settings are stored on this device only.',
     'settings.storageError': 'Could not save on this device. Language will reset on restart.'
