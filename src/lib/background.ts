@@ -13,6 +13,7 @@ export function drawBackground(
   tpl: Template,
   time: number,
   video?: HTMLVideoElement | null,
+  image?: HTMLImageElement | null,
 ): void {
   const grad = ctx.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, tpl.bg[0]);
@@ -27,6 +28,17 @@ export function drawBackground(
         const scale = Math.max(W / video.videoWidth, H / video.videoHeight);
         const w = video.videoWidth * scale, h = video.videoHeight * scale;
         ctx.drawImage(video, (W - w) / 2, (H - h) / 2, w, h);
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(0, 0, W, H);
+      break;
+    }
+    case 'image': {
+      if (image && image.complete && image.naturalWidth > 0) {
+        const scale = Math.max(W / image.naturalWidth, H / image.naturalHeight);
+        const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+        const drift = Math.sin(time * 0.08) * 18;
+        ctx.drawImage(image, (W - w) / 2 + drift, (H - h) / 2, w, h);
       }
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.fillRect(0, 0, W, H);

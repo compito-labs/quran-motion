@@ -1,5 +1,9 @@
 # PROJECT_STATE
 ## Done
+### Karaoke + more templates (2026-12-21)
+- Quran.com word segments drive karaoke highlighting; chapter audio sliced to selection
+- Library ayah-count controls; 24 templates (video, photo, animated, gradient)
+- 18 unit tests + build pass
 ### Template gallery (2026-12-21)
 - 12 templates: 3 gradients, 8 animated canvas backgrounds, 1 background-video (Mixkit, CORS) drawn cover-fit under a dark overlay
 - Gallery picker with previews in Create; choice persisted and saved in projects

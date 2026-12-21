@@ -114,6 +114,41 @@ export default function Library({ lang }: { lang: Lang }) {
       <button onClick={() => setOpen(null)} className="text-sm text-gold">← {t(lang, 'library.back')}</button>
       <h1 className="mt-2 font-arabic text-3xl text-gold">{open.name}</h1>
       <p className="mt-1 text-sm text-ivory/60">{t(lang, 'library.pickHint')}</p>
+
+      <div className="mt-4 rounded-2xl border border-gold/20 px-4 py-3">
+        <p className="text-sm text-ivory/70">{t(lang, 'library.countHint')}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {[1, 3, 5, 10].map((n) => (
+            <button key={n}
+              onClick={() => { setSaved(false); setSel({ surah: open.number, from: sel?.surah === open.number ? sel.from : 1, to: Math.min(open.numberOfAyahs, (sel?.surah === open.number ? sel.from : 1) + n - 1) }); }}
+              className="rounded-full border border-gold/40 px-3 py-1 text-sm text-gold">
+              {n}
+            </button>
+          ))}
+          <button
+            onClick={() => { setSaved(false); setSel({ surah: open.number, from: 1, to: open.numberOfAyahs }); }}
+            className="rounded-full border border-gold/40 px-3 py-1 text-sm text-gold">
+            {t(lang, 'library.wholeSurah')}
+          </button>
+        </div>
+        <div className="mt-3 flex items-center gap-3 text-sm text-ivory">
+          <label>{t(lang, 'library.from')}
+            <input type="number" min={1} max={open.numberOfAyahs}
+              value={sel?.surah === open.number ? sel.from : 1}
+              onChange={(e) => { const v = Math.max(1, Math.min(open.numberOfAyahs, Number(e.target.value) || 1)); setSaved(false); setSel({ surah: open.number, from: v, to: Math.max(v, sel?.surah === open.number ? sel.to : v) }); }}
+              className="ms-2 w-20 rounded-lg border border-gold/30 bg-night px-2 py-1 text-center" />
+          </label>
+          <label>{t(lang, 'library.to')}
+            <input type="number" min={1} max={open.numberOfAyahs}
+              value={sel?.surah === open.number ? sel.to : 1}
+              onChange={(e) => { const v = Math.max(1, Math.min(open.numberOfAyahs, Number(e.target.value) || 1)); setSaved(false); setSel({ surah: open.number, from: Math.min(v, sel?.surah === open.number ? sel.from : v), to: v }); }}
+              className="ms-2 w-20 rounded-lg border border-gold/30 bg-night px-2 py-1 text-center" />
+          </label>
+          {sel?.surah === open.number && (
+            <span className="text-gold">{sel.to - sel.from + 1} {t(lang, 'library.ayahs')}</span>
+          )}
+        </div>
+      </div>
       {loading && <p className="mt-6 text-ivory/70">{t(lang, 'library.loading')}</p>}
       {error && <p role="alert" className="mt-6 text-red-300">{t(lang, 'library.error')}</p>}
       <div dir="rtl" className="mt-4 space-y-2">

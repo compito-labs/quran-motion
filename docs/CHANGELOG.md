@@ -16,3 +16,8 @@
 
 ## 0.6.0
 - Template gallery: 12 templates with animated canvas backgrounds (stars, rain, waves, aurora, gold particles, Islamic geometric, light rays, bubbles) plus a mosque background-video template; gallery picker with live previews
+
+## 0.7.0
+- Word-by-word karaoke: real word timings from Quran.com for 8 reciters; only the current ayah shows, current word highlighted as it is recited, in preview and export (chapter audio sliced to the selected range)
+- Ayah count controls: quick counts (1/3/5/10), whole surah, from/to inputs with live count
+- More templates: 5 mosque background videos and 8 background-photo templates (24 total)
