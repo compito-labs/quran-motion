@@ -4,10 +4,11 @@ import { getSetting, setSetting } from './lib/db';
 import { ROUTES, Route, useHashRoute } from './lib/useHashRoute';
 import Home from './pages/Home';
 import Library from './pages/Library';
+import Reciters from './pages/Reciters';
 import Soon from './pages/Soon';
 import Settings from './pages/Settings';
 
-const PHASE: Partial<Record<Route, number>> = { create: 4, reciters: 3, templates: 4, projects: 5 };
+const PHASE: Partial<Record<Route, number>> = { create: 4, templates: 4, projects: 5 };
 
 export default function App() {
   const route = useHashRoute();
@@ -38,6 +39,7 @@ export default function App() {
       <main className="flex-1 overflow-y-auto px-5 pb-6">
         {route === 'home' && <Home lang={lang} />}
         {route === 'library' && <Library lang={lang} />}
+        {route === 'reciters' && <Reciters lang={lang} />}
         {route === 'settings' && <Settings lang={lang} setLang={setLang} storageError={storageError} />}
         {PHASE[route] && <Soon lang={lang} title={label(route)} phase={PHASE[route]!} />}
       </main>

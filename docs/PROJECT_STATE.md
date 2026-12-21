@@ -1,5 +1,9 @@
 # PROJECT_STATE
 ## Done
+### Phase 3 – Reciters & audio (built & tested 2026-12-21)
+- 12 curated per-ayah reciters; choice persisted in IndexedDB
+- Library plays the selected ayah range sequentially (CDN MP3 per ayah), highlights the playing ayah, stop control, error state
+- 10 unit tests + production build pass
 ### Phase 2 – Quran library (built & tested 2026-12-21)
 - 114-surah metadata bundled (AlQuran Cloud /v1/meta); search by Arabic name (diacritic-insensitive), English name, or number
 - Surah text fetched at runtime from AlQuran Cloud quran-uthmani edition, validated (ayah count/order), cached in IndexedDB
@@ -17,6 +21,6 @@ npm install · npm run dev · npm test · npm run build
 ## Known / unverified
 - Fonts load from Google Fonts (needs self-hosting for offline PWA, Phase 7)
 ## Remaining
-Phases 3–9 per master prompt
+Phases 4–9 per master prompt
 ## Next
-Phase 3: reciters/audio — per-ayah audio source, reciter selection, playback sync data
+Phase 4: create video — templates, canvas rendering of selected passage with recitation audio

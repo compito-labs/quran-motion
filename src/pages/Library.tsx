@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Lang, t } from '../i18n';
 import { Ayah, Selection, fetchSurah, loadSelection, saveSelection, searchSurahs } from '../lib/quran';
 import { SurahMeta } from '../lib/surahs';
+import { ayahAudioUrl, loadReciter } from '../lib/audio';
 
 export default function Library({ lang }: { lang: Lang }) {
   const [query, setQuery] = useState('');
@@ -11,12 +12,43 @@ export default function Library({ lang }: { lang: Lang }) {
   const [error, setError] = useState(false);
   const [sel, setSel] = useState<Selection | null>(null);
   const [saved, setSaved] = useState(false);
+  const [playing, setPlaying] = useState<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const queueRef = useRef<number[]>([]);
+
+  const stop = () => {
+    queueRef.current = [];
+    audioRef.current?.pause();
+    setPlaying(null);
+  };
+  useEffect(() => stop, []);
+
+  const playNext = async () => {
+    const next = queueRef.current.shift();
+    if (next === undefined) { setPlaying(null); return; }
+    const reciter = await loadReciter();
+    const audio = audioRef.current ?? new Audio();
+    audioRef.current = audio;
+    audio.src = ayahAudioUrl(reciter, next);
+    audio.onended = () => { void playNext(); };
+    audio.onerror = () => { setError(true); stop(); };
+    setPlaying(next);
+    try { await audio.play(); } catch { setError(true); stop(); }
+  };
+
+  const playSelection = () => {
+    if (!sel || !open) return;
+    queueRef.current = ayahs
+      .filter((a) => a.numberInSurah >= sel.from && a.numberInSurah <= sel.to)
+      .map((a) => a.number);
+    void playNext();
+  };
 
   const results = useMemo(() => searchSurahs(query), [query]);
 
   useEffect(() => { loadSelection().then((s) => s && setSel(s)); }, []);
 
-  const openSurah = async (meta: SurahMeta) => {
+  const openSurah = async (meta: SurahMeta) => { stop();
     setOpen(meta); setAyahs([]); setError(false); setLoading(true); setSaved(false);
     try { setAyahs(await fetchSurah(meta.number)); }
     catch { setError(true); }
@@ -91,7 +123,7 @@ export default function Library({ lang }: { lang: Lang }) {
             onClick={() => pick(a.numberInSurah)}
             aria-pressed={inRange(a.numberInSurah)}
             className={`block w-full rounded-2xl border px-4 py-3 text-right ${
-              inRange(a.numberInSurah) ? 'border-gold bg-gold/15' : 'border-gold/15'
+              playing === a.number ? 'border-gold bg-gold/30' : inRange(a.numberInSurah) ? 'border-gold bg-gold/15' : 'border-gold/15'
             }`}
           >
             <span className="font-arabic text-2xl leading-loose text-ivory">{a.text}</span>
@@ -104,6 +136,15 @@ export default function Library({ lang }: { lang: Lang }) {
           <span className="text-sm text-gold">
             {t(lang, 'library.selected')}: {sel.from}–{sel.to}
           </span>
+          {playing === null ? (
+            <button onClick={playSelection} className="rounded-full border border-gold px-5 py-2 text-gold">
+              ▶ {t(lang, 'library.play')}
+            </button>
+          ) : (
+            <button onClick={stop} className="rounded-full border border-gold px-5 py-2 text-gold">
+              ■ {t(lang, 'library.stop')}
+            </button>
+          )}
           <button onClick={confirm} className="rounded-full bg-gold px-5 py-2 font-medium text-night">
             {saved ? t(lang, 'library.saved') : t(lang, 'library.confirm')}
           </button>

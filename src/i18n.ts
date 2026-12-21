@@ -24,6 +24,10 @@ export const dict = {
     'library.selected': 'المقطع المحدد',
     'library.confirm': 'حفظ المقطع',
     'library.saved': 'تم الحفظ ✓',
+    'library.play': 'استمع',
+    'library.stop': 'إيقاف',
+    'reciters.hint': 'اختر القارئ، وسيُستخدم في تشغيل المقطع المحدد.',
+    'reciters.error': 'تعذّر حفظ اختيار القارئ على هذا الجهاز.',
     'settings.language': 'اللغة',
     'settings.saved': 'تُحفظ الإعدادات على هذا الجهاز فقط.',
     'settings.storageError': 'تعذّر الحفظ على هذا الجهاز. ستعود اللغة إلى الافتراضية عند إعادة التشغيل.'
@@ -51,6 +55,10 @@ export const dict = {
     'library.selected': 'Selected passage',
     'library.confirm': 'Save passage',
     'library.saved': 'Saved ✓',
+    'library.play': 'Listen',
+    'library.stop': 'Stop',
+    'reciters.hint': 'Choose a reciter; it will be used to play your selected passage.',
+    'reciters.error': 'Could not save the reciter choice on this device.',
     'settings.language': 'Language',
     'settings.saved': 'Settings are stored on this device only.',
     'settings.storageError': 'Could not save on this device. Language will reset on restart.'
