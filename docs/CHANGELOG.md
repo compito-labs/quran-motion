@@ -30,3 +30,8 @@
 ## 0.9.0
 - Fix reciter audio in export: every listed reciter now has verified EveryAyah audio (20 reciters); removed 4 reciters whose audio could not be exported
 - Organized Create page into numbered steps with inline reciter picker and change-passage link
+
+## 1.0.0
+- Fix black frame between background clips: double-buffered playlist, switch only when next clip can draw
+- Professional branding: logo/icons, redesigned home with steps, header logo
+- Installable PWA: manifest, service worker (app-shell cache), install button

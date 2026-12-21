@@ -134,18 +134,41 @@ export default function Create({ lang }: { lang: Lang }) {
   useEffect(() => {
     const tpl = getTemplate(templateId);
     if (tpl.kind === 'video' && tpl.videoUrl) {
-      const v = document.createElement('video');
+      // Double-buffered playlist: next clip preloads while current plays,
+      // so switching clips never shows a black frame.
       const playlist = tpl.videoUrls?.length ? tpl.videoUrls : [tpl.videoUrl];
       let clip = 0;
-      v.src = playlist[0]; v.crossOrigin = 'anonymous';
-      v.muted = true; v.playsInline = true; v.preload = 'auto';
-      v.onended = () => {
-        clip = (clip + 1) % playlist.length;
-        v.src = playlist[clip];
-        void v.play().catch(() => undefined);
+      const make = (src: string) => {
+        const v = document.createElement('video');
+        v.src = src; v.crossOrigin = 'anonymous';
+        v.muted = true; v.playsInline = true; v.preload = 'auto';
+        return v;
       };
-      void v.play().catch(() => undefined);
-      videoRef.current = v;
+      let currentVideo = make(playlist[0]);
+      let nextVideo = make(playlist[1 % playlist.length]);
+      videoRef.current = currentVideo;
+      const advance = () => {
+        clip = (clip + 1) % playlist.length;
+        const incoming = nextVideo;
+        const outgoing = currentVideo;
+        incoming.currentTime = 0;
+        void incoming.play().catch(() => undefined);
+        // Switch only once the incoming clip can actually draw a frame.
+        const check = () => {
+          if (incoming.readyState >= 2) {
+            videoRef.current = incoming;
+            currentVideo = incoming;
+            outgoing.pause();
+            nextVideo = make(playlist[(clip + 1) % playlist.length]);
+            currentVideo.onended = advance;
+          } else {
+            requestAnimationFrame(check);
+          }
+        };
+        check();
+      };
+      currentVideo.onended = advance;
+      void currentVideo.play().catch(() => undefined);
     } else {
       videoRef.current = null;
     }
