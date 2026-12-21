@@ -25,6 +25,13 @@ describe('exportAudioUrl', () => {
     );
   });
   it('returns null without a verified folder', () => {
-    expect(exportAudioUrl('ar.ahmedajamy', 112, 1)).toBeNull();
+    expect(exportAudioUrl('ar.unknown', 112, 1)).toBeNull();
+  });
+});
+describe('all reciters exportable', () => {
+  it('every reciter has an export audio url', () => {
+    for (const r of RECITERS) {
+      expect(exportAudioUrl(r.id, 112, 1), r.id).toMatch(/^https:\/\/everyayah\.com\//);
+    }
   });
 });

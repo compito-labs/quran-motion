@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Lang, t } from '../i18n';
 import { Ayah, Selection, fetchSurah, loadSelection } from '../lib/quran';
 import { SURAHS } from '../lib/surahs';
-import { RECITERS, exportAudioUrl, loadReciter } from '../lib/audio';
+import { RECITERS, exportAudioUrl, loadReciter, saveReciter } from '../lib/audio';
 import { TEMPLATES, getTemplate } from '../lib/templates';
 import { drawBackground } from '../lib/background';
 import { fetchChapterTiming, hasWordTimings, wordAtTime } from '../lib/timings';
@@ -329,8 +329,22 @@ export default function Create({ lang }: { lang: Lang }) {
     <section className="pt-6">
       <h1 className="font-arabic text-3xl text-gold">{t(lang, 'nav.create')}</h1>
       <p className="mt-1 text-sm text-ivory/60">
-        {surah?.name} · {sel.from}–{sel.to} · {reciter?.nameAr}
+        {surah?.name} · {sel.from}–{sel.to} ({sel.to - sel.from + 1} {t(lang, 'library.ayahs')})
+        {' · '}<a href="#/library" className="text-gold underline">{t(lang, 'create.changePassage')}</a>
       </p>
+      <label className="mt-3 block text-sm text-ivory/70">
+        {t(lang, 'create.stepReciter')}
+        <select
+          value={reciterId}
+          onChange={(e) => { setReciterId(e.target.value); void saveReciter(e.target.value).catch(() => undefined); }}
+          className="mt-1 w-full rounded-2xl border border-gold/30 bg-night px-4 py-3 text-ivory"
+        >
+          {RECITERS.map((r) => (
+            <option key={r.id} value={r.id}>{r.nameAr}</option>
+          ))}
+        </select>
+      </label>
+      <p className="mt-4 text-sm font-medium text-gold">{t(lang, 'create.stepTemplate')}</p>
       <div className="sticky top-0 z-10 -mx-5 bg-night/95 px-5 pb-2 pt-2 backdrop-blur">
         <canvas
           ref={canvasRef} width={W} height={H}
