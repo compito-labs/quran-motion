@@ -54,6 +54,8 @@ export default function Create({ lang }: { lang: Lang }) {
   const imageRef = useRef<HTMLImageElement | null>(null);
   const karaokeRef = useRef<{ verseNumber: number; words: string[]; active: number } | null>(null);
   const startRef = useRef(performance.now());
+  const overlayRef = useRef<HTMLCanvasElement | null>(null);
+  const overlayKeyRef = useRef('');
 
   const surah = sel ? SURAHS.find((s) => s.number === sel.surah) : undefined;
   const reciter = RECITERS.find((r) => r.id === reciterId);
@@ -80,7 +82,30 @@ export default function Create({ lang }: { lang: Lang }) {
     if (!ctx) return;
     const tpl = getTemplate(templateId);
     drawBackground(ctx, tpl, time, videoRef.current, imageRef.current);
-    // ornament rings
+    // Text overlay is cached on an offscreen canvas and only re-rendered
+    // when the ayah / active word / template changes. Redrawing Arabic
+    // text every frame was the main source of export lag on phones.
+    const karaoke = karaokeRef.current;
+    const key = [templateId, index, karaoke?.verseNumber ?? '', karaoke?.active ?? '',
+      Math.round(fade * 10), reciterId, sel?.from, sel?.to].join('|');
+    if (!overlayRef.current) {
+      overlayRef.current = document.createElement('canvas');
+      overlayRef.current.width = W; overlayRef.current.height = H;
+    }
+    if (overlayKeyRef.current !== key) {
+      overlayKeyRef.current = key;
+      const octx = overlayRef.current.getContext('2d')!;
+      octx.clearRect(0, 0, W, H);
+      drawOverlay(octx, tpl, index, fade);
+    }
+    ctx.drawImage(overlayRef.current, 0, 0);
+    ctx.fillStyle = tpl.accent; ctx.globalAlpha = 0.85;
+    ctx.fillRect(0, H - 10, W * progress, 10);
+    ctx.globalAlpha = 1;
+  };
+
+  const drawOverlay = (ctx: CanvasRenderingContext2D, tpl: ReturnType<typeof getTemplate>, index: number, fade: number) => {
+    if (!surah || passage.length === 0) return;
     ctx.strokeStyle = tpl.accent; ctx.globalAlpha = 0.25; ctx.lineWidth = 2;
     for (const r of [150, 210, 270]) {
       ctx.beginPath(); ctx.arc(W / 2, 300, r, 0, Math.PI * 2); ctx.stroke();
@@ -92,7 +117,6 @@ export default function Create({ lang }: { lang: Lang }) {
     ctx.fillText(surah.name, W / 2, 180);
     ctx.fillStyle = tpl.sub; ctx.font = '30px Tajawal, sans-serif';
     ctx.fillText(`${sel!.from} – ${sel!.to}`, W / 2, 235);
-    // ayah text: karaoke word-by-word when timings are playing, else whole ayah
     const ayah = passage[Math.min(index, passage.length - 1)];
     const karaoke = karaokeRef.current;
     if (karaoke && karaoke.words.length > 0) {
@@ -110,7 +134,7 @@ export default function Create({ lang }: { lang: Lang }) {
       const lh = 104;
       rows.forEach((row, r) => {
         const totalW = row.reduce((n, c) => n + c.w, 0) + spaceW * (row.length - 1);
-        let x = W / 2 + totalW / 2; // RTL: start from right
+        let x = W / 2 + totalW / 2;
         const y = H / 2 - (rows.length * lh) / 2 + r * lh + lh / 2;
         for (const cell of row) {
           const active = cell.idx === karaoke.active;
@@ -139,10 +163,6 @@ export default function Create({ lang }: { lang: Lang }) {
     ctx.fillText(`﴿${karaokeRef.current?.verseNumber ?? ayah.numberInSurah}﴾`, W / 2, H - 210);
     ctx.fillStyle = tpl.sub; ctx.font = '32px Tajawal, sans-serif';
     if (reciter) ctx.fillText(reciter.nameAr, W / 2, H - 140);
-    // progress bar
-    ctx.fillStyle = tpl.accent; ctx.globalAlpha = 0.85;
-    ctx.fillRect(0, H - 10, W * progress, 10);
-    ctx.globalAlpha = 1;
   };
 
   useEffect(() => {

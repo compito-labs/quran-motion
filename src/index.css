@@ -11,3 +11,9 @@ body {
 }
 :focus-visible { outline: 2px solid #d4af37; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Polished surfaces */
+main section > h1, main section > h2 { letter-spacing: .2px; }
+button, a { -webkit-tap-highlight-color: transparent; }
+select, input { font-size: 16px; } /* prevent iOS zoom */
+::-webkit-scrollbar { width: 0; height: 0; }
