@@ -16,6 +16,18 @@ export const RECITERS: Reciter[] = [
   { id: 'ar.hudhaify', everyAyah: 'Hudhaify_128kbps', nameAr: 'علي الحذيفي', nameEn: 'Ali Al-Hudhaify' },
   { id: 'ar.hanirifai', everyAyah: 'Hani_Rifai_192kbps', nameAr: 'هاني الرفاعي', nameEn: 'Hani Ar-Rifai' },
   { id: 'ar.ibrahimakhbar', everyAyah: 'Ibrahim_Akhdar_32kbps', nameAr: 'إبراهيم الأخضر', nameEn: 'Ibrahim Al-Akhdar' },
+  { id: 'ar.abdullahbasfar', nameAr: 'عبد الله بصفر', nameEn: 'Abdullah Basfar' },
+  { id: 'ar.muhammadayyoub', nameAr: 'محمد أيوب', nameEn: 'Muhammad Ayyoub' },
+  { id: 'ar.muhammadjibreel', nameAr: 'محمد جبريل', nameEn: 'Muhammad Jibreel' },
+  { id: 'ar.husarymujawwad', nameAr: 'الحصري (مجوّد)', nameEn: 'Husary (Mujawwad)' },
+  { id: 'ar.minshawimujawwad', nameAr: 'المنشاوي (مجوّد)', nameEn: 'Minshawi (Mujawwad)' },
+  { id: 'ar.abdulbasitmujawwad', nameAr: 'عبد الباسط (مجوّد)', nameEn: 'Abdul Basit (Mujawwad)' },
+  { id: 'ar.nasseralqatami', nameAr: 'ناصر القطامي', nameEn: 'Nasser Al-Qatami' },
+  { id: 'ar.yasseraldossari', nameAr: 'ياسر الدوسري', nameEn: 'Yasser Ad-Dossari' },
+  { id: 'ar.faresabbad', nameAr: 'فارس عباد', nameEn: 'Fares Abbad' },
+  { id: 'ar.salahalbudair', nameAr: 'صلاح البدير', nameEn: 'Salah Al-Budair' },
+  { id: 'ar.adilkalbani', nameAr: 'عادل الكلباني', nameEn: 'Adil Al-Kalbani' },
+  { id: 'ar.muhammadalluhaidan', nameAr: 'محمد اللحيدان', nameEn: 'Muhammad Al-Luhaidan' },
 ];
 
 export const DEFAULT_RECITER = RECITERS[0].id;

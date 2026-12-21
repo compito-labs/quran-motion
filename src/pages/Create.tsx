@@ -135,8 +135,15 @@ export default function Create({ lang }: { lang: Lang }) {
     const tpl = getTemplate(templateId);
     if (tpl.kind === 'video' && tpl.videoUrl) {
       const v = document.createElement('video');
-      v.src = tpl.videoUrl; v.crossOrigin = 'anonymous';
-      v.muted = true; v.loop = true; v.playsInline = true;
+      const playlist = tpl.videoUrls?.length ? tpl.videoUrls : [tpl.videoUrl];
+      let clip = 0;
+      v.src = playlist[0]; v.crossOrigin = 'anonymous';
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      v.onended = () => {
+        clip = (clip + 1) % playlist.length;
+        v.src = playlist[clip];
+        void v.play().catch(() => undefined);
+      };
       void v.play().catch(() => undefined);
       videoRef.current = v;
     } else {
@@ -151,8 +158,12 @@ export default function Create({ lang }: { lang: Lang }) {
       imageRef.current = null;
     }
     let raf = 0;
-    const loop = () => {
-      if (!busy) draw(current, passage.length ? current / passage.length : 0);
+    let last = 0;
+    const loop = (now: number) => {
+      if (!busy && now - last > 33) {
+        last = now;
+        draw(current, passage.length ? current / passage.length : 0);
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -320,19 +331,31 @@ export default function Create({ lang }: { lang: Lang }) {
       <p className="mt-1 text-sm text-ivory/60">
         {surah?.name} · {sel.from}–{sel.to} · {reciter?.nameAr}
       </p>
-      <div className="mt-4 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t(lang, 'nav.templates')}>
+      <div className="sticky top-0 z-10 -mx-5 bg-night/95 px-5 pb-2 pt-2 backdrop-blur">
+        <canvas
+          ref={canvasRef} width={W} height={H}
+          className="mx-auto aspect-[9/16] max-h-[46vh] w-auto max-w-full rounded-3xl border border-gold/20"
+        />
+      </div>
+      <div
+        className="mt-3 flex snap-x gap-2 overflow-x-auto pb-2 [-webkit-overflow-scrolling:touch]"
+        role="radiogroup" aria-label={t(lang, 'nav.templates')}
+      >
         {TEMPLATES.map((tpl) => (
           <button
             key={tpl.id} role="radio" aria-checked={templateId === tpl.id}
             onClick={() => { setTemplateId(tpl.id); setProjectSaved(false); void setSetting('template', tpl.id).catch(() => undefined); }}
-            className={`overflow-hidden rounded-2xl border text-start ${
+            className={`w-20 shrink-0 snap-start overflow-hidden rounded-2xl border text-start ${
               templateId === tpl.id ? 'border-gold ring-2 ring-gold/60' : 'border-gold/20'
             }`}
           >
             {tpl.kind === 'image' && tpl.imageUrl ? (
               <img src={tpl.imageUrl} alt="" loading="lazy" className="aspect-[9/16] w-full object-cover" />
             ) : tpl.kind === 'video' && tpl.videoUrl ? (
-              <video src={tpl.videoUrl} muted loop autoPlay playsInline className="aspect-[9/16] w-full object-cover" />
+              <span className="relative block aspect-[9/16] w-full"
+                style={{ background: `linear-gradient(180deg, ${tpl.bg[0]}, ${tpl.bg[1]})` }}>
+                <span className="absolute inset-0 flex items-center justify-center text-2xl text-gold">▶</span>
+              </span>
             ) : (
               <span
                 className="flex aspect-[9/16] w-full items-center justify-center font-arabic text-2xl"
@@ -341,18 +364,14 @@ export default function Create({ lang }: { lang: Lang }) {
                 ﴿ ﴾
               </span>
             )}
-            <span className="block bg-night px-2 py-1.5 text-xs text-ivory">
+            <span className="block truncate bg-night px-2 py-1.5 text-[11px] text-ivory">
               {lang === 'ar' ? tpl.nameAr : tpl.nameEn}
             </span>
           </button>
         ))}
       </div>
-      <canvas
-        ref={canvasRef} width={W} height={H}
-        className="mx-auto mt-4 aspect-[9/16] w-full max-w-[320px] rounded-3xl border border-gold/20"
-      />
       {error && <p role="alert" className="mt-3 text-red-300">{error}</p>}
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="sticky bottom-0 z-10 -mx-5 mt-4 flex flex-wrap gap-2 bg-night/95 px-5 py-3 backdrop-blur">
         <button
           onClick={() => void run('preview')} disabled={!!busy || passage.length === 0}
           className="rounded-full border border-gold px-5 py-2 text-gold disabled:opacity-40"
