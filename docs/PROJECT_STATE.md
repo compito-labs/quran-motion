@@ -1,5 +1,8 @@
 # PROJECT_STATE
 ## Done
+### Template gallery (2026-12-21)
+- 12 templates: 3 gradients, 8 animated canvas backgrounds, 1 background-video (Mixkit, CORS) drawn cover-fit under a dark overlay
+- Gallery picker with previews in Create; choice persisted and saved in projects
 ### Phase 5 – Projects (built & tested 2026-12-21)
 - IndexedDB upgraded to v2 with a projects store (settings preserved)
 - Save from Create; Projects page lists, opens (restores selection/reciter/template) and deletes

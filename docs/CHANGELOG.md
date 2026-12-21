@@ -13,3 +13,6 @@
 
 ## 0.5.0
 - Phase 5 projects: IndexedDB v2 projects store, save current setup as a project from Create, list/open/delete projects (open restores selection, reciter and template)
+
+## 0.6.0
+- Template gallery: 12 templates with animated canvas backgrounds (stars, rain, waves, aurora, gold particles, Islamic geometric, light rays, bubbles) plus a mosque background-video template; gallery picker with live previews

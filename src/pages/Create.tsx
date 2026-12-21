@@ -4,6 +4,7 @@ import { Ayah, Selection, fetchSurah, loadSelection } from '../lib/quran';
 import { SURAHS } from '../lib/surahs';
 import { RECITERS, exportAudioUrl, loadReciter } from '../lib/audio';
 import { TEMPLATES, getTemplate } from '../lib/templates';
+import { drawBackground } from '../lib/background';
 import { getSetting, setSetting } from '../lib/db';
 import { saveProject } from '../lib/projects';
 
@@ -34,6 +35,8 @@ export default function Create({ lang }: { lang: Lang }) {
   const [download, setDownload] = useState<string>('');
   const [projectSaved, setProjectSaved] = useState(false);
   const stopRef = useRef(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const startRef = useRef(performance.now());
 
   const surah = sel ? SURAHS.find((s) => s.number === sel.surah) : undefined;
   const reciter = RECITERS.find((r) => r.id === reciterId);
@@ -53,15 +56,13 @@ export default function Create({ lang }: { lang: Lang }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const draw = (index: number, progress: number, fade = 1) => {
+  const draw = (index: number, progress: number, fade = 1, time = (performance.now() - startRef.current) / 1000) => {
     const canvas = canvasRef.current;
     if (!canvas || !surah || passage.length === 0) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const tpl = getTemplate(templateId);
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, tpl.bg[0]); grad.addColorStop(1, tpl.bg[1]);
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    drawBackground(ctx, tpl, time, videoRef.current);
     // ornament rings
     ctx.strokeStyle = tpl.accent; ctx.globalAlpha = 0.25; ctx.lineWidth = 2;
     for (const r of [150, 210, 270]) {
@@ -95,7 +96,26 @@ export default function Create({ lang }: { lang: Lang }) {
     ctx.globalAlpha = 1;
   };
 
-  useEffect(() => { draw(current, passage.length ? current / passage.length : 0); });
+  useEffect(() => {
+    const tpl = getTemplate(templateId);
+    if (tpl.kind === 'video' && tpl.videoUrl) {
+      const v = document.createElement('video');
+      v.src = tpl.videoUrl; v.crossOrigin = 'anonymous';
+      v.muted = true; v.loop = true; v.playsInline = true;
+      void v.play().catch(() => undefined);
+      videoRef.current = v;
+    } else {
+      videoRef.current = null;
+    }
+    let raf = 0;
+    const loop = () => {
+      if (!busy) draw(current, passage.length ? current / passage.length : 0);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [templateId, current, busy, ayahs, sel]);
 
   const loadBuffers = async (ctx: AudioContext): Promise<AudioBuffer[]> => {
     if (!sel) throw new Error('no selection');
@@ -190,16 +210,28 @@ export default function Create({ lang }: { lang: Lang }) {
       <p className="mt-1 text-sm text-ivory/60">
         {surah?.name} · {sel.from}–{sel.to} · {reciter?.nameAr}
       </p>
-      <div className="mt-4 flex gap-2" role="radiogroup" aria-label={t(lang, 'nav.templates')}>
+      <div className="mt-4 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t(lang, 'nav.templates')}>
         {TEMPLATES.map((tpl) => (
           <button
             key={tpl.id} role="radio" aria-checked={templateId === tpl.id}
-            onClick={() => { setTemplateId(tpl.id); void setSetting('template', tpl.id).catch(() => undefined); }}
-            className={`rounded-full border px-4 py-2 text-sm ${
-              templateId === tpl.id ? 'border-gold bg-gold text-night' : 'border-gold/40 text-ivory'
+            onClick={() => { setTemplateId(tpl.id); setProjectSaved(false); void setSetting('template', tpl.id).catch(() => undefined); }}
+            className={`overflow-hidden rounded-2xl border text-start ${
+              templateId === tpl.id ? 'border-gold ring-2 ring-gold/60' : 'border-gold/20'
             }`}
           >
-            {lang === 'ar' ? tpl.nameAr : tpl.nameEn}
+            {tpl.kind === 'video' && tpl.videoUrl ? (
+              <video src={tpl.videoUrl} muted loop autoPlay playsInline className="aspect-[9/16] w-full object-cover" />
+            ) : (
+              <span
+                className="flex aspect-[9/16] w-full items-center justify-center font-arabic text-2xl"
+                style={{ background: `linear-gradient(180deg, ${tpl.bg[0]}, ${tpl.bg[1]})`, color: tpl.accent }}
+              >
+                ﴿ ﴾
+              </span>
+            )}
+            <span className="block bg-night px-2 py-1.5 text-xs text-ivory">
+              {lang === 'ar' ? tpl.nameAr : tpl.nameEn}
+            </span>
           </button>
         ))}
       </div>
