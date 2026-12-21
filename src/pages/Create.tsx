@@ -12,6 +12,18 @@ import { encodeMp4, mp4Supported } from '../lib/mp4';
 
 const W = 720, H = 1280;
 
+// Real-time recording keeps background-video motion smooth. Prefer MP4
+// (phones/social apps play it); fall back to WebM only if unsupported.
+function pickRecorderMime(): { mime: string; ext: 'mp4' | 'webm' } {
+  const candidates: Array<{ mime: string; ext: 'mp4' | 'webm' }> = [
+    { mime: 'video/mp4;codecs=avc1.640028,mp4a.40.2', ext: 'mp4' },
+    { mime: 'video/mp4', ext: 'mp4' },
+    { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+    { mime: 'video/webm', ext: 'webm' },
+  ];
+  return candidates.find((c) => MediaRecorder.isTypeSupported(c.mime)) ?? candidates[3];
+}
+
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(' ');
   const lines: string[] = [];
@@ -239,7 +251,7 @@ export default function Create({ lang }: { lang: Lang }) {
     const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
     const offset = first.from / 1000;
     const duration = (last.to - first.from) / 1000;
-    if (mode === 'export' && mp4Supported()) {
+    if (mode === 'export' && mp4Supported() && getTemplate(templateId).kind !== 'video') {
       const sliceCtx = new OfflineAudioContext(2, Math.ceil(duration * 44100), 44100);
       const sliceSrc = sliceCtx.createBufferSource();
       sliceSrc.buffer = buffer;
@@ -279,7 +291,9 @@ export default function Create({ lang }: { lang: Lang }) {
         ...canvasRef.current!.captureStream(30).getVideoTracks(),
         ...destination.stream.getAudioTracks(),
       ]);
-      recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9,opus' });
+      const picked = pickRecorderMime();
+      recorder = new MediaRecorder(stream, { mimeType: picked.mime, videoBitsPerSecond: 10_000_000 });
+      setDownloadExt(picked.ext);
       recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       recorder.start(250);
     }
@@ -316,7 +330,7 @@ export default function Create({ lang }: { lang: Lang }) {
         recorder!.onstop = () => resolve();
         recorder!.stop();
       });
-      setDownload(URL.createObjectURL(new Blob(chunks, { type: 'video/webm' })));
+      setDownload(URL.createObjectURL(new Blob(chunks, { type: recorder!.mimeType || 'video/mp4' })));
     }
     await ctx.close();
   };
@@ -332,7 +346,7 @@ export default function Create({ lang }: { lang: Lang }) {
       const ctx = new AudioContext();
       const buffers = await loadBuffers(ctx);
       const total = buffers.reduce((n, b) => n + b.duration, 0);
-      if (mode === 'export' && mp4Supported()) {
+      if (mode === 'export' && mp4Supported() && getTemplate(templateId).kind !== 'video') {
         const concatCtx = new OfflineAudioContext(2, Math.ceil(total * 44100), 44100);
         let cursor = 0;
         const starts: number[] = [];
@@ -370,7 +384,9 @@ export default function Create({ lang }: { lang: Lang }) {
           ...canvasRef.current!.captureStream(30).getVideoTracks(),
           ...destination.stream.getAudioTracks(),
         ]);
-        recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9,opus' });
+        const picked = pickRecorderMime();
+      recorder = new MediaRecorder(stream, { mimeType: picked.mime, videoBitsPerSecond: 10_000_000 });
+      setDownloadExt(picked.ext);
         recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
         recorder.start(250);
       }
@@ -405,7 +421,7 @@ export default function Create({ lang }: { lang: Lang }) {
           recorder!.onstop = () => resolve();
           recorder!.stop();
         });
-        const blob = new Blob(chunks, { type: 'video/webm' });
+        const blob = new Blob(chunks, { type: recorder!.mimeType || 'video/mp4' });
         setDownload(URL.createObjectURL(blob));
       }
       await ctx.close();
