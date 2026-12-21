@@ -35,6 +35,11 @@ export const dict = {
     'create.download': 'تنزيل الفيديو WebM',
     'create.error': 'تعذّر إنشاء الفيديو. تحقق من الاتصال وحاول مجدداً.',
     'create.reciterNotExportable': 'هذا القارئ غير متاح للتصدير حالياً، اختر قارئاً آخر من صفحة القرّاء.',
+    'create.saveProject': 'حفظ كمشروع',
+    'projects.empty': 'لا توجد مشاريع بعد. أنشئ فيديو واحفظه كمشروع.',
+    'projects.open': 'فتح',
+    'projects.delete': 'حذف',
+    'projects.error': 'تعذّر الوصول إلى المشاريع على هذا الجهاز.',
     'settings.language': 'اللغة',
     'settings.saved': 'تُحفظ الإعدادات على هذا الجهاز فقط.',
     'settings.storageError': 'تعذّر الحفظ على هذا الجهاز. ستعود اللغة إلى الافتراضية عند إعادة التشغيل.'
@@ -73,6 +78,11 @@ export const dict = {
     'create.download': 'Download WebM video',
     'create.error': 'Could not create the video. Check your connection and retry.',
     'create.reciterNotExportable': 'This reciter is not available for export yet; choose another reciter.',
+    'create.saveProject': 'Save as project',
+    'projects.empty': 'No projects yet. Create a video and save it as a project.',
+    'projects.open': 'Open',
+    'projects.delete': 'Delete',
+    'projects.error': 'Could not access projects on this device.',
     'settings.language': 'Language',
     'settings.saved': 'Settings are stored on this device only.',
     'settings.storageError': 'Could not save on this device. Language will reset on restart.'

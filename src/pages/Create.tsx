@@ -5,6 +5,7 @@ import { SURAHS } from '../lib/surahs';
 import { RECITERS, exportAudioUrl, loadReciter } from '../lib/audio';
 import { TEMPLATES, getTemplate } from '../lib/templates';
 import { getSetting, setSetting } from '../lib/db';
+import { saveProject } from '../lib/projects';
 
 const W = 720, H = 1280;
 
@@ -31,6 +32,7 @@ export default function Create({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState<'preview' | 'export' | null>(null);
   const [error, setError] = useState('');
   const [download, setDownload] = useState<string>('');
+  const [projectSaved, setProjectSaved] = useState(false);
   const stopRef = useRef(false);
 
   const surah = sel ? SURAHS.find((s) => s.number === sel.surah) : undefined;
@@ -218,6 +220,22 @@ export default function Create({ lang }: { lang: Lang }) {
           className="rounded-full bg-gold px-5 py-2 font-medium text-night disabled:opacity-40"
         >
           {busy === 'export' ? t(lang, 'create.exporting') : t(lang, 'create.export')}
+        </button>
+        <button
+          onClick={async () => {
+            if (!sel || !surah) return;
+            try {
+              await saveProject({
+                name: `${surah.name} ${sel.from}-${sel.to}`,
+                selection: sel, reciterId, templateId,
+              });
+              setProjectSaved(true);
+            } catch { setError(t(lang, 'projects.error')); }
+          }}
+          disabled={!!busy}
+          className="rounded-full border border-gold px-5 py-2 text-gold disabled:opacity-40"
+        >
+          {projectSaved ? t(lang, 'library.saved') : t(lang, 'create.saveProject')}
         </button>
         {busy && (
           <button onClick={() => { stopRef.current = true; }} className="rounded-full border border-red-300 px-5 py-2 text-red-300">

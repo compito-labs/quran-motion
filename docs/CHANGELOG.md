@@ -10,3 +10,6 @@
 
 ## 0.4.0
 - Phase 4 create video: 720x1280 canvas scene (surah title, ayah text with fade, reciter, progress bar), 3 templates (emerald/night/ivory), synced preview, real-time WebM export with recitation audio via MediaRecorder + WebAudio (EveryAyah CORS audio)
+
+## 0.5.0
+- Phase 5 projects: IndexedDB v2 projects store, save current setup as a project from Create, list/open/delete projects (open restores selection, reciter and template)
