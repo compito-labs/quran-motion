@@ -44,6 +44,9 @@ export const dict = {
     'library.wholeSurah': 'السورة كاملة',
     'library.from': 'من',
     'library.to': 'إلى',
+    'create.changePassage': 'تغيير المقطع',
+    'create.stepReciter': '١ · اختر القارئ',
+    'create.stepTemplate': '٢ · اختر القالب',
     'settings.language': 'اللغة',
     'settings.saved': 'تُحفظ الإعدادات على هذا الجهاز فقط.',
     'settings.storageError': 'تعذّر الحفظ على هذا الجهاز. ستعود اللغة إلى الافتراضية عند إعادة التشغيل.'
@@ -91,6 +94,9 @@ export const dict = {
     'library.wholeSurah': 'Whole surah',
     'library.from': 'From',
     'library.to': 'To',
+    'create.changePassage': 'Change passage',
+    'create.stepReciter': '1 · Choose the reciter',
+    'create.stepTemplate': '2 · Choose the template',
     'settings.language': 'Language',
     'settings.saved': 'Settings are stored on this device only.',
     'settings.storageError': 'Could not save on this device. Language will reset on restart.'

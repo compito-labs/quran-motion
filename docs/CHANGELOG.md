@@ -26,3 +26,7 @@
 - Professional mobile Create layout: sticky preview on top, horizontal snap template strip, sticky bottom controls
 - Performance: gallery videos no longer autoplay (main lag source), idle redraw throttled to 30fps, background video template plays a 5-clip playlist instead of looping one clip
 - 12 more reciters (24 total)
+
+## 0.9.0
+- Fix reciter audio in export: every listed reciter now has verified EveryAyah audio (20 reciters); removed 4 reciters whose audio could not be exported
+- Organized Create page into numbered steps with inline reciter picker and change-passage link
