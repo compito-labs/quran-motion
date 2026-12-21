@@ -6,6 +6,7 @@ export interface Template {
   id: string; nameAr: string; nameEn: string; kind: TemplateKind;
   bg: [string, string]; text: string; accent: string; sub: string;
   videoUrl?: string;
+  videoUrls?: string[];
   imageUrl?: string;
 }
 
@@ -18,7 +19,12 @@ export const TEMPLATES: Template[] = [
     bg: ['#faf6ec', '#efe3c8'], text: '#1c1917', accent: '#047857', sub: '#78716c' },
   { id: 'mosque-video', nameAr: 'فيديو مسجد', nameEn: 'Mosque Video', kind: 'video',
     bg: ['#0a0f1e', '#132038'], text: '#ffffff', accent: '#d4af37', sub: '#cbd5e1',
-    videoUrl: 'https://assets.mixkit.co/videos/11922/11922-720.mp4' },
+    videoUrl: 'https://assets.mixkit.co/videos/11922/11922-720.mp4',
+    videoUrls: ['https://assets.mixkit.co/videos/11922/11922-720.mp4',
+      'https://assets.mixkit.co/videos/11926/11926-720.mp4',
+      'https://assets.mixkit.co/videos/15694/15694-720.mp4',
+      'https://assets.mixkit.co/videos/17255/17255-720.mp4',
+      'https://assets.mixkit.co/videos/20830/20830-720.mp4'] },
   { id: 'stars', nameAr: 'نجوم', nameEn: 'Stars', kind: 'stars',
     bg: ['#020617', '#0f172a'], text: '#ffffff', accent: '#facc15', sub: '#94a3b8' },
   { id: 'rain', nameAr: 'مطر', nameEn: 'Rain', kind: 'rain',

@@ -21,3 +21,8 @@
 - Word-by-word karaoke: real word timings from Quran.com for 8 reciters; only the current ayah shows, current word highlighted as it is recited, in preview and export (chapter audio sliced to the selected range)
 - Ayah count controls: quick counts (1/3/5/10), whole surah, from/to inputs with live count
 - More templates: 5 mosque background videos and 8 background-photo templates (24 total)
+
+## 0.8.0
+- Professional mobile Create layout: sticky preview on top, horizontal snap template strip, sticky bottom controls
+- Performance: gallery videos no longer autoplay (main lag source), idle redraw throttled to 30fps, background video template plays a 5-clip playlist instead of looping one clip
+- 12 more reciters (24 total)
