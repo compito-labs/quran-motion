@@ -11,6 +11,13 @@ import Soon from './pages/Soon';
 import Settings from './pages/Settings';
 
 const PHASE: Partial<Record<Route, number>> = {};
+const NAV: Array<{ route: Route; icon: string }> = [
+  { route: 'home', icon: '⌂' },
+  { route: 'library', icon: '☰' },
+  { route: 'create', icon: '▶' },
+  { route: 'projects', icon: '▦' },
+  { route: 'settings', icon: '⚙' },
+];
 
 export default function App() {
   const route = useHashRoute();
@@ -50,21 +57,27 @@ export default function App() {
         {route === 'settings' && <Settings lang={lang} setLang={setLang} storageError={storageError} />}
         {PHASE[route] && <Soon lang={lang} title={label(route)} phase={PHASE[route]!} />}
       </main>
-      <nav aria-label="main" className="border-t border-gold/20 bg-night/90 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <ul className="flex overflow-x-auto">
-          {ROUTES.map((r) => (
-            <li key={r} className="shrink-0">
-              <a
-                href={`#/${r}`}
-                aria-current={route === r ? 'page' : undefined}
-                className={`block whitespace-nowrap px-4 py-3 text-sm ${
-                  route === r ? 'border-t-2 border-gold text-gold' : 'border-t-2 border-transparent text-ivory/60'
-                }`}
-              >
-                {label(r)}
-              </a>
-            </li>
-          ))}
+      <nav aria-label="main" className="border-t border-gold/20 bg-black/60 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+        <ul className="grid grid-cols-5">
+          {NAV.map(({ route: r, icon }) => {
+            const active = route === r || (r === 'create' && route === 'templates') || (r === 'library' && route === 'reciters');
+            return (
+              <li key={r}>
+                <a
+                  href={`#/${r}`}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex flex-col items-center gap-0.5 py-2 text-[11px] transition ${
+                    active ? 'text-gold' : 'text-ivory/50'
+                  }`}
+                >
+                  <span className={`flex h-8 w-14 items-center justify-center rounded-full text-lg leading-none ${
+                    active ? 'bg-gold/15' : ''
+                  }`}>{icon}</span>
+                  {label(r)}
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </nav>
     </div>

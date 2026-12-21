@@ -44,3 +44,7 @@
 
 ## 1.1.2
 - Video-background templates export in real time as MP4 (MediaRecorder H.264) for smooth motion; seeking remote video per frame caused lag. Image/animated templates keep fast WebCodecs MP4.
+
+## 1.2.0
+- Performance: cached text overlay (Arabic text re-rendered only when ayah/word changes) — fixes export lag
+- UI: modern 5-item bottom navigation with icons, polished surfaces
