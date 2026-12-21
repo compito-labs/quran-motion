@@ -38,3 +38,6 @@
 
 ## 1.1.0
 - MP4 export (H.264 + AAC via WebCodecs + mp4-muxer): playable on phones and shareable on social apps; frame-stepped encoding, faster than real time; WebM fallback when unsupported
+
+## 1.1.1
+- Fix exported video lag/jumps: background video is seeked frame-by-frame during MP4 encode; bitrate raised to 10 Mbps
