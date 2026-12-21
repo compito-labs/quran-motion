@@ -1,0 +1,236 @@
+import { useEffect, useRef, useState } from 'react';
+import { Lang, t } from '../i18n';
+import { Ayah, Selection, fetchSurah, loadSelection } from '../lib/quran';
+import { SURAHS } from '../lib/surahs';
+import { RECITERS, exportAudioUrl, loadReciter } from '../lib/audio';
+import { TEMPLATES, getTemplate } from '../lib/templates';
+import { getSetting, setSetting } from '../lib/db';
+
+const W = 720, H = 1280;
+
+function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let line = '';
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = word; }
+    else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+export default function Create({ lang }: { lang: Lang }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [sel, setSel] = useState<Selection | null>(null);
+  const [ayahs, setAyahs] = useState<Ayah[]>([]);
+  const [reciterId, setReciterId] = useState('');
+  const [templateId, setTemplateId] = useState('emerald');
+  const [current, setCurrent] = useState(0);
+  const [busy, setBusy] = useState<'preview' | 'export' | null>(null);
+  const [error, setError] = useState('');
+  const [download, setDownload] = useState<string>('');
+  const stopRef = useRef(false);
+
+  const surah = sel ? SURAHS.find((s) => s.number === sel.surah) : undefined;
+  const reciter = RECITERS.find((r) => r.id === reciterId);
+  const passage = sel ? ayahs.filter((a) => a.numberInSurah >= sel.from && a.numberInSurah <= sel.to) : [];
+
+  useEffect(() => {
+    (async () => {
+      const [s, r, tpl] = await Promise.all([
+        loadSelection(), loadReciter(),
+        getSetting<string>('template').catch(() => undefined),
+      ]);
+      setReciterId(r);
+      if (tpl) setTemplateId(tpl);
+      if (s) { setSel(s); try { setAyahs(await fetchSurah(s.surah)); } catch { setError(t(lang, 'library.error')); } }
+    })();
+    return () => { stopRef.current = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const draw = (index: number, progress: number, fade = 1) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !surah || passage.length === 0) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const tpl = getTemplate(templateId);
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, tpl.bg[0]); grad.addColorStop(1, tpl.bg[1]);
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    // ornament rings
+    ctx.strokeStyle = tpl.accent; ctx.globalAlpha = 0.25; ctx.lineWidth = 2;
+    for (const r of [150, 210, 270]) {
+      ctx.beginPath(); ctx.arc(W / 2, 300, r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'center'; ctx.direction = 'rtl';
+    ctx.fillStyle = tpl.accent;
+    ctx.font = '64px Amiri, serif';
+    ctx.fillText(surah.name, W / 2, 180);
+    ctx.fillStyle = tpl.sub; ctx.font = '30px Tajawal, sans-serif';
+    ctx.fillText(`${sel!.from} – ${sel!.to}`, W / 2, 235);
+    // ayah text with fade-in
+    const ayah = passage[Math.min(index, passage.length - 1)];
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = tpl.text;
+    ctx.font = '54px Amiri, serif';
+    const lines = wrap(ctx, ayah.text, W - 120);
+    const lh = 96;
+    lines.forEach((line, i) => {
+      ctx.fillText(line, W / 2, H / 2 - (lines.length * lh) / 2 + i * lh + lh / 2);
+    });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = tpl.accent; ctx.font = '36px Amiri, serif';
+    ctx.fillText(`﴿${ayah.numberInSurah}﴾`, W / 2, H - 210);
+    ctx.fillStyle = tpl.sub; ctx.font = '32px Tajawal, sans-serif';
+    if (reciter) ctx.fillText(reciter.nameAr, W / 2, H - 140);
+    // progress bar
+    ctx.fillStyle = tpl.accent; ctx.globalAlpha = 0.85;
+    ctx.fillRect(0, H - 10, W * progress, 10);
+    ctx.globalAlpha = 1;
+  };
+
+  useEffect(() => { draw(current, passage.length ? current / passage.length : 0); });
+
+  const loadBuffers = async (ctx: AudioContext): Promise<AudioBuffer[]> => {
+    if (!sel) throw new Error('no selection');
+    const buffers: AudioBuffer[] = [];
+    for (const ayah of passage) {
+      const url = exportAudioUrl(reciterId, sel.surah, ayah.numberInSurah);
+      if (!url) throw new Error('reciter-not-exportable');
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`audio ${res.status}`);
+      buffers.push(await ctx.decodeAudioData(await res.arrayBuffer()));
+    }
+    return buffers;
+  };
+
+  const run = async (mode: 'preview' | 'export') => {
+    if (!sel || passage.length === 0 || busy) return;
+    setBusy(mode); setError(''); setDownload(''); stopRef.current = false;
+    try {
+      const ctx = new AudioContext();
+      const buffers = await loadBuffers(ctx);
+      const total = buffers.reduce((n, b) => n + b.duration, 0);
+      const destination = ctx.createMediaStreamDestination();
+      let recorder: MediaRecorder | null = null;
+      const chunks: Blob[] = [];
+      if (mode === 'export') {
+        const stream = new MediaStream([
+          ...canvasRef.current!.captureStream(30).getVideoTracks(),
+          ...destination.stream.getAudioTracks(),
+        ]);
+        recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9,opus' });
+        recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+        recorder.start(250);
+      }
+      let at = ctx.currentTime + 0.15;
+      const starts: number[] = [];
+      for (const buffer of buffers) {
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(ctx.destination);
+        if (mode === 'export') src.connect(destination);
+        src.start(at);
+        starts.push(at);
+        at += buffer.duration;
+      }
+      const t0 = starts[0];
+      await new Promise<void>((resolve) => {
+        const tick = () => {
+          const now = ctx.currentTime;
+          const elapsed = now - t0;
+          if (stopRef.current || elapsed >= total + 0.2) { resolve(); return; }
+          let idx = starts.findIndex((s, i) => now >= s && (i === starts.length - 1 || now < starts[i + 1]));
+          if (idx < 0) idx = 0;
+          setCurrent(idx);
+          const fade = Math.min(1, Math.max(0, (now - starts[idx]) / 0.5));
+          draw(idx, Math.min(1, elapsed / total), fade);
+          requestAnimationFrame(tick);
+        };
+        tick();
+      });
+      if (recorder) {
+        await new Promise<void>((resolve) => {
+          recorder!.onstop = () => resolve();
+          recorder!.stop();
+        });
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        setDownload(URL.createObjectURL(blob));
+      }
+      await ctx.close();
+    } catch (e) {
+      setError(e instanceof Error && e.message === 'reciter-not-exportable'
+        ? t(lang, 'create.reciterNotExportable') : t(lang, 'create.error'));
+    } finally {
+      setBusy(null); setCurrent(0);
+    }
+  };
+
+  if (!sel) {
+    return (
+      <section className="pt-10">
+        <h1 className="font-arabic text-3xl text-gold">{t(lang, 'nav.create')}</h1>
+        <p className="mt-3 text-ivory/70">{t(lang, 'create.noSelection')}</p>
+        <a href="#/library" className="mt-6 inline-block rounded-full bg-gold px-6 py-3 font-medium text-night">
+          {t(lang, 'nav.library')}
+        </a>
+      </section>
+    );
+  }
+
+  return (
+    <section className="pt-6">
+      <h1 className="font-arabic text-3xl text-gold">{t(lang, 'nav.create')}</h1>
+      <p className="mt-1 text-sm text-ivory/60">
+        {surah?.name} · {sel.from}–{sel.to} · {reciter?.nameAr}
+      </p>
+      <div className="mt-4 flex gap-2" role="radiogroup" aria-label={t(lang, 'nav.templates')}>
+        {TEMPLATES.map((tpl) => (
+          <button
+            key={tpl.id} role="radio" aria-checked={templateId === tpl.id}
+            onClick={() => { setTemplateId(tpl.id); void setSetting('template', tpl.id).catch(() => undefined); }}
+            className={`rounded-full border px-4 py-2 text-sm ${
+              templateId === tpl.id ? 'border-gold bg-gold text-night' : 'border-gold/40 text-ivory'
+            }`}
+          >
+            {lang === 'ar' ? tpl.nameAr : tpl.nameEn}
+          </button>
+        ))}
+      </div>
+      <canvas
+        ref={canvasRef} width={W} height={H}
+        className="mx-auto mt-4 aspect-[9/16] w-full max-w-[320px] rounded-3xl border border-gold/20"
+      />
+      {error && <p role="alert" className="mt-3 text-red-300">{error}</p>}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button
+          onClick={() => void run('preview')} disabled={!!busy || passage.length === 0}
+          className="rounded-full border border-gold px-5 py-2 text-gold disabled:opacity-40"
+        >
+          ▶ {t(lang, 'create.preview')}
+        </button>
+        <button
+          onClick={() => void run('export')} disabled={!!busy || passage.length === 0}
+          className="rounded-full bg-gold px-5 py-2 font-medium text-night disabled:opacity-40"
+        >
+          {busy === 'export' ? t(lang, 'create.exporting') : t(lang, 'create.export')}
+        </button>
+        {busy && (
+          <button onClick={() => { stopRef.current = true; }} className="rounded-full border border-red-300 px-5 py-2 text-red-300">
+            ■ {t(lang, 'library.stop')}
+          </button>
+        )}
+      </div>
+      {download && (
+        <a href={download} download={`quran-motion-${sel.surah}-${sel.from}-${sel.to}.webm`}
+           className="mt-4 inline-block rounded-full bg-emerald-600 px-6 py-3 font-medium text-white">
+          ⬇ {t(lang, 'create.download')}
+        </a>
+      )}
+    </section>
+  );
+}

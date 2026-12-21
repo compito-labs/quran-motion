@@ -1,5 +1,10 @@
 # PROJECT_STATE
 ## Done
+### Phase 4 – Create video (built & tested 2026-12-21)
+- Canvas 720x1280 scene with 3 templates; ayah-by-ayah fade synced to decoded audio durations
+- Preview + WebM export (MediaRecorder, canvas stream + WebAudio destination); download link
+- Export audio from EveryAyah (CORS-enabled); Ajamy has no verified folder and shows a clear message
+- 12 unit tests + production build pass; export itself needs a real-browser check
 ### Phase 3 – Reciters & audio (built & tested 2026-12-21)
 - 12 curated per-ayah reciters; choice persisted in IndexedDB
 - Library plays the selected ayah range sequentially (CDN MP3 per ayah), highlights the playing ayah, stop control, error state
@@ -21,6 +26,6 @@ npm install · npm run dev · npm test · npm run build
 ## Known / unverified
 - Fonts load from Google Fonts (needs self-hosting for offline PWA, Phase 7)
 ## Remaining
-Phases 4–9 per master prompt
+Phases 5–9 per master prompt
 ## Next
-Phase 4: create video — templates, canvas rendering of selected passage with recitation audio
+Phase 5: projects — save/list/reopen created videos and selections

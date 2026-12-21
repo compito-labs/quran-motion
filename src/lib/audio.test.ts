@@ -14,3 +14,17 @@ describe('reciters', () => {
     expect(() => ayahAudioUrl('ar.alafasy', 6237)).toThrow();
   });
 });
+import { exportAudioUrl } from './audio';
+describe('exportAudioUrl', () => {
+  it('builds EveryAyah urls with padded numbers', () => {
+    expect(exportAudioUrl('ar.alafasy', 112, 1)).toBe(
+      'https://everyayah.com/data/Alafasy_128kbps/112001.mp3'
+    );
+    expect(exportAudioUrl('ar.husary', 2, 255)).toBe(
+      'https://everyayah.com/data/Husary_128kbps/002255.mp3'
+    );
+  });
+  it('returns null without a verified folder', () => {
+    expect(exportAudioUrl('ar.ahmedajamy', 112, 1)).toBeNull();
+  });
+});
