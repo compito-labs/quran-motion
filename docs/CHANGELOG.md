@@ -7,3 +7,6 @@
 
 ## 0.3.0
 - Phase 3 reciters & audio: 12 curated per-ayah reciter editions (AlQuran Cloud / Islamic Network CDN), reciter selection persisted, sequential playback of the selected passage with current-ayah highlighting and stop control
+
+## 0.4.0
+- Phase 4 create video: 720x1280 canvas scene (surah title, ayah text with fade, reciter, progress bar), 3 templates (emerald/night/ivory), synced preview, real-time WebM export with recitation audio via MediaRecorder + WebAudio (EveryAyah CORS audio)
