@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html, body, #root { height: 100%; }
+body {
+  @apply bg-night text-ivory font-ui antialiased;
+  background-image: radial-gradient(120% 60% at 50% -10%, #0d4a37 0%, #06281e 35%, #050807 75%);
+  background-attachment: fixed;
+}
+:focus-visible { outline: 2px solid #d4af37; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

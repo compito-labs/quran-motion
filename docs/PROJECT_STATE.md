@@ -1,0 +1,22 @@
+# PROJECT_STATE
+## Done
+### Phase 2 – Quran library (built & tested 2026-12-21)
+- 114-surah metadata bundled (AlQuran Cloud /v1/meta); search by Arabic name (diacritic-insensitive), English name, or number
+- Surah text fetched at runtime from AlQuran Cloud quran-uthmani edition, validated (ayah count/order), cached in IndexedDB
+- Tap first/last ayah to select a passage; selection persisted in IndexedDB
+- npm install, vitest (8 tests) and production build all pass
+### Phase 1
+- Vite + React + TS + Tailwind scaffold, emerald/black/gold theme, Amiri + Tajawal fonts
+- Hash-routed shell with 7 sections, RTL/LTR switch (ar default, en), bottom nav
+- IndexedDB settings store (language persisted)
+- Vitest: src/i18n.test.ts
+## Structure
+src/{App.tsx,i18n.ts,lib/{db,useHashRoute}.ts,pages/{Home,Soon,Settings}.tsx}
+## Commands
+npm install · npm run dev · npm test · npm run build
+## Known / unverified
+- Fonts load from Google Fonts (needs self-hosting for offline PWA, Phase 7)
+## Remaining
+Phases 3–9 per master prompt
+## Next
+Phase 3: reciters/audio — per-ayah audio source, reciter selection, playback sync data
